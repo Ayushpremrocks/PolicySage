@@ -88,7 +88,7 @@ See [docs/architecture.md](docs/architecture.md) for the full component diagram.
 | Retrieval | pgvector, Neon `lakebase_text` BM25, reciprocal rank fusion, MiniLM cross-encoder |
 | Ingestion | Docling, semantic chunking, `gemini-embedding-001` (1,536 dimensions) |
 | Data | Neon Postgres (revisions, jobs, passages, vectors), Neon Object Storage (original PDFs) |
-| Deployment | Modal (web app + ingestion every 5 minutes), Docker for self-hosting |
+| Deployment | Modal (web app + ingestion every 15 minutes), Docker for self-hosting |
 | Optional | Tavily or Brave web search, LangSmith tracing |
 
 Everything runs on free tiers: Gemini API, Neon Free plan (Postgres and 5 GB of object storage), and Modal's monthly credits.

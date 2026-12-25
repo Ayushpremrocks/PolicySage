@@ -21,7 +21,31 @@ SIGNAL_CHECK_SECONDS = 2
 ERROR_RETRY_SECONDS = 60
 
 
+CONNECTION_RETRY_SECONDS = 5
+
+
 def process_queued_jobs():
+    """Run one pass over the queue, tolerating a dropped database connection.
+
+    Serverless Postgres (Neon) suspends an idle compute and closes its connections
+    ("terminating connection due to administrator command"). A scheduled run that
+    starts at that moment retries once; if it still fails, the next run picks up the
+    work, because interrupted jobs are recovered at the start of every pass.
+    """
+    import psycopg
+
+    for attempt in (1, 2):
+        try:
+            return _process_queued_jobs()
+        except psycopg.OperationalError as exc:
+            if attempt == 2:
+                logger.warning("Database connection lost twice (%s); leaving the queue for the next run", type(exc).__name__)
+                return None
+            logger.info("Database connection lost (%s); retrying in %s seconds", type(exc).__name__, CONNECTION_RETRY_SECONDS)
+            time.sleep(CONNECTION_RETRY_SECONDS)
+
+
+def _process_queued_jobs():
     """Recover interrupted work and process the queue under the worker lock."""
     with connect(autocommit=True) as conn:
         if not repository.try_worker_lock(conn, WORKER_LOCK):

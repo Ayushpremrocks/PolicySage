@@ -67,7 +67,7 @@ Alternatively, start and stop the existing `policysage` container from Docker De
 
 ## Modal deployment
 
-The live application is deployed at [ayushpremrocks--policysage-web.us-east.modal.run](https://ayushpremrocks--policysage-web.us-east.modal.run/). `modal_app.py` defines an ASGI web function and a separate scheduled ingestion function built from `Dockerfile.modal`. The worker checks the queue every five minutes, holds a PostgreSQL advisory lock while draining jobs, and recovers interrupted jobs on a later run. The configured limits are 2 GiB for the web function, 4 GiB for ingestion, and up to 24 hours per ingestion run.
+The live application is deployed at [ayushpremrocks--policysage-web.us-east.modal.run](https://ayushpremrocks--policysage-web.us-east.modal.run/). `modal_app.py` defines an ASGI web function and a separate scheduled ingestion function built from `Dockerfile.modal`. The worker checks the queue every 15 minutes, holds a PostgreSQL advisory lock while draining jobs, and recovers interrupted jobs on a later run. The configured limits are 2 GiB for the web function, 4 GiB for ingestion, and up to 24 hours per ingestion run.
 
 To deploy to your own Modal workspace:
 
@@ -87,7 +87,7 @@ To deploy to your own Modal workspace:
    modal app logs policysage
    ```
 
-Open the URL printed by Modal and check `/api/health`, admin access, a PDF upload, and a cited answer. The worker may take up to five minutes to begin, plus startup and processing time. Quota and audit tables are created in PostgreSQL at web startup. Existing SQLite quota and audit data are not migrated automatically. External model, storage, and compute usage can incur charges.
+Open the URL printed by Modal and check `/api/health`, admin access, a PDF upload, and a cited answer. The worker may take up to 15 minutes to begin, plus startup and processing time. Quota and audit tables are created in PostgreSQL at web startup. Existing SQLite quota and audit data are not migrated automatically. External model, storage, and compute usage can incur charges.
 
 ### Update a deployment
 

@@ -29,7 +29,7 @@ const stack = [
   ["Retrieval", "pgvector, BM25 (lakebase_text), reciprocal rank fusion, MiniLM cross-encoder"],
   ["Ingestion", "Docling, semantic chunking, gemini-embedding-001"],
   ["Data", "Neon Postgres, Neon Object Storage"],
-  ["Hosting", "Modal: web app plus an ingestion job every five minutes"],
+  ["Hosting", "Modal: web app plus an ingestion job every 15 minutes"],
 ];
 
 const decisions = [

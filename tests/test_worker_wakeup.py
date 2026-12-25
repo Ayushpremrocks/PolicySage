@@ -26,6 +26,30 @@ class WorkerWakeTests(unittest.TestCase):
         recover.assert_not_called()
         drain.assert_not_called()
 
+    def test_scheduled_worker_retries_once_when_database_drops_connection(self):
+        import psycopg
+
+        conn = MagicMock()
+        with patch.object(worker, "connect") as connect, \
+             patch.object(worker.time, "sleep") as sleep, \
+             patch.object(worker.repository, "try_worker_lock", return_value=True), \
+             patch.object(worker.repository, "recover_interrupted_jobs",
+                          side_effect=[psycopg.errors.AdminShutdown("terminating connection"), None]) as recover, \
+             patch.object(worker, "drain", return_value=0) as drain:
+            connect.return_value.__enter__.return_value = conn
+            worker.process_queued_jobs()
+        self.assertEqual(recover.call_count, 2)
+        sleep.assert_called_once_with(worker.CONNECTION_RETRY_SECONDS)
+        drain.assert_called_once_with(conn, watch=False)
+
+    def test_scheduled_worker_gives_up_quietly_after_second_dropped_connection(self):
+        import psycopg
+
+        with patch.object(worker, "connect", side_effect=psycopg.OperationalError("server closed the connection")) as connect, \
+             patch.object(worker.time, "sleep"):
+            self.assertIsNone(worker.process_queued_jobs())
+        self.assertEqual(connect.call_count, 2)
+
     def test_worker_closes_database_before_waiting_and_wakes_on_signal(self):
         state = {"connected": False, "version": "before", "connects": 0}
 

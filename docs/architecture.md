@@ -6,7 +6,7 @@ PolicySage separates interactive question answering from PDF processing. FastAPI
 
 The Docker container starts the same-origin React frontend and FastAPI alongside the ingestion worker as supervised processes. Both connect to the same PostgreSQL and object storage. PostgreSQL also stores request quotas and audit records, and advisory locks coordinate concurrent requests. [Docker setup](setup.md#docker)
 
-The live Modal deployment uses an ASGI web function and a separate scheduled ingestion function built from the same image. The ingestion function checks the queue every five minutes and drains available jobs under the PostgreSQL worker lock. The web function can scale down while ingestion continues. Modal can also interrupt a running function, so interrupted jobs rely on the worker's recovery path. [Modal setup](setup.md#deploy-on-modal)
+The live Modal deployment uses an ASGI web function and a separate scheduled ingestion function built from the same image. The ingestion function checks the queue every 15 minutes and drains available jobs under the PostgreSQL worker lock. The web function can scale down while ingestion continues. Modal can also interrupt a running function, so interrupted jobs rely on the worker's recovery path. [Modal setup](setup.md#deploy-on-modal)
 
 ```mermaid
 flowchart LR

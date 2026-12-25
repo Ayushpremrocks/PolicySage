@@ -31,7 +31,7 @@ def web():
 @app.function(
     image=image,
     secrets=[configuration],
-    schedule=modal.Period(minutes=5),
+    schedule=modal.Period(minutes=15),
     cpu=1,
     memory=4096,
     max_containers=1,
