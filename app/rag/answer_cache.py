@@ -91,7 +91,7 @@ def get_answer(question, *, history, filters, allow_web, generate):
     settings = get_settings()
     scope = (
         json.dumps(filters or {}, sort_keys=True), allow_web and settings.web_search_enabled,
-        settings.embedding_model, settings.openai_model, settings.public_pdf_downloads_enabled,
+        settings.embedding_model, settings.llm_model, settings.public_pdf_downloads_enabled,
     )
     prefixes = [revision_hash(history[:length]) for length in range(len(history) + 1)]
     key = (scope, prefixes[-1], question)

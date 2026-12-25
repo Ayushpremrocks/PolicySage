@@ -26,7 +26,7 @@ flowchart TB
     subgraph ingestion["Background ingestion worker"]
       claim["Claim queued revision<br/>Verify PDF checksum"]
       parse["Docling<br/>Chunk with page references"]
-      index["Embed passages<br/>Write Qdrant records"]
+      index["Embed passages<br/>Write pgvector rows"]
       publish["Verify records · review when required<br/>Atomically activate eligible revision"]
       claim --> parse --> index --> publish
     end
@@ -37,9 +37,9 @@ flowchart TB
   end
   answer["Answer + references where available<br/>Excerpts · pages · limitations"]
   pg[("PostgreSQL<br/>Revision registry · jobs · publication eligibility")]
-  qdrant[("Qdrant<br/>Passages · dense vectors · BM25 text index")]
-  objects[("S3-compatible object storage<br/>Original PDFs")]
-  models["OpenAI<br/>Chat models + embeddings"]
+  passages[("Postgres kb_chunks<br/>Passages · pgvector · BM25 text index")]
+  objects[("Neon Object Storage (S3 API)<br/>Original PDFs")]
+  models["Google Gemini<br/>Chat models + embeddings"]
   browser --> api
   generate --> answer
   general --> answer
@@ -49,11 +49,11 @@ flowchart TB
   register --> objects
   pg -->|queued jobs| claim
   objects -->|original PDF| claim
-  index --> qdrant
+  index --> passages
   publish -->|activate revision| pg
-  publish -.->|verify records| qdrant
+  publish -.->|verify records| passages
   pg -.->|eligible revision snapshot| retrieve
-  qdrant -.->|filtered passage search| retrieve
+  passages -.->|filtered passage search| retrieve
   models -.-> graph
   models -.->|embeddings| index
   controls -.-> api

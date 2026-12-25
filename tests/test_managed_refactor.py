@@ -10,7 +10,7 @@ from pydantic import SecretStr
 
 from app.api import admin_documents, document_sources
 from app.core.revisions import revision_record_ids
-from app.infrastructure import qdrant_store
+from app.infrastructure import vector_store
 from app.ingestion import service, worker
 from app.main import app
 from app.services import document_service
@@ -111,7 +111,7 @@ class WorkerTests(unittest.TestCase):
              patch.object(service.repository, "retire_active", side_effect=retire), \
              patch.object(service.repository, "mark_published", side_effect=publish) as mark, \
              patch.object(service, "wait_for_records", side_effect=[TimeoutError, {}, {}]) as verify, \
-             patch.object(qdrant_store, "client") as vector_store:
+             patch.object(vector_store, "connect") as database:
             with self.assertRaises(TimeoutError):
                 service.publish_revision(conn, revision)
             self.assertEqual(committed, {REVISION_ID: "active", REPLACEMENT_ID: "verifying"})
@@ -126,7 +126,7 @@ class WorkerTests(unittest.TestCase):
 
         self.assertEqual(committed, {REVISION_ID: "cleanup_pending", REPLACEMENT_ID: "active"})
         self.assertEqual(verify.call_args_list, [call(revision_record_ids(REPLACEMENT_ID, 1))] * 3)
-        vector_store.assert_not_called()
+        database.assert_not_called()
 
     def test_review_pending_revision_waits_for_approval(self):
         conn = MagicMock()

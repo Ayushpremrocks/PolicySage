@@ -3,7 +3,7 @@ import { ExternalLink, FileX, Lock, FileQuestion, Info } from "lucide-react";
 import { pageText } from "./Bits";
 
 const Note = ({ icon: Icon, children, testid }) => (
-  <p data-testid={testid} className="flex items-start gap-1.5 text-xs text-slate-600"><Icon size={14} className="mt-px shrink-0 text-slate-500" />{children}</p>
+  <p data-testid={testid} className="flex items-start gap-1.5 text-xs text-muted-foreground"><Icon size={14} className="mt-px shrink-0" />{children}</p>
 );
 
 const isPdfUrl = (url) => {
@@ -25,7 +25,7 @@ const SourceAction = ({ c, pdf, testid }) => {
     <div className="space-y-1.5">
       <a href={jump ? `${c.sourceUrl.split("#")[0]}#page=${page}` : c.sourceUrl} target="_blank" rel="noopener noreferrer" data-testid={testid}
         onClick={(e) => e.stopPropagation()}
-        className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-slate-700">
+        className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground">
         <ExternalLink size={13} /> {pdf ? "Open source PDF" : "Open website"}{jump ? ` at page ${page}` : ""}
       </a>
       {pdf && c.pageNav === false && page && <Note icon={Info}>Opens at the start of the PDF. Go to page {page}.</Note>}
@@ -48,19 +48,19 @@ export const SourceCard = ({ c, active, onSelect, scope }) => {
   const visibleText = longExcerpt && !expanded ? preview.slice(0, 220).trimEnd() + "…" : excerpt;
   return (
     <article ref={ref} onClick={onSelect} data-testid={`source-card-${scope}-${c.id}`}
-      className={`cursor-pointer rounded-xl border bg-white p-4 transition-colors ${active ? "border-blue-500 ring-4 ring-blue-100" : "border-slate-200 hover:border-slate-400"}`}>
+      className={`cursor-pointer rounded-lg border bg-card p-4 transition-colors ${active ? "border-primary/60" : "border-border hover:border-foreground/25"}`}>
       <div className="flex items-start gap-2.5">
-        <span className={`flex h-6 min-w-[24px] items-center justify-center rounded-md font-mono text-xs font-semibold ${active ? "bg-blue-600 text-white" : "bg-blue-50 text-blue-700"}`}>{c.id}</span>
-        <h4 className="flex-1 text-sm font-semibold leading-snug text-slate-900">{c.title ?? "Untitled source"}</h4>
-        {(pages || c.sourceUrl) && <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-700">{c.sourceUrl && !pdf ? "Website" : pages ?? "PDF"}</span>}
+        <span className={`flex h-5 min-w-[22px] items-center justify-center rounded px-1 font-mono text-[11px] ${active ? "bg-primary text-primary-foreground" : "border border-border text-primary"}`}>{c.id}</span>
+        <h4 className="flex-1 text-sm font-medium leading-snug text-foreground">{c.title ?? "Untitled source"}</h4>
+        {(pages || c.sourceUrl) && <span className="shrink-0 font-mono text-[11px] text-muted-foreground">{c.sourceUrl && !pdf ? "Website" : pages ?? "PDF"}</span>}
       </div>
       {excerpt
-        ? <blockquote id={excerptId} className={`mt-3 whitespace-pre-wrap break-words border-l-2 pl-3 text-[13px] leading-relaxed text-slate-700 ${active ? "border-blue-500 bg-blue-50/60 py-1" : "border-slate-200"}`}>“{visibleText}”</blockquote>
-        : <p className="mt-3 text-xs italic text-slate-500">No excerpt was returned for this source.</p>}
+        ? <blockquote id={excerptId} className={`mt-3 whitespace-pre-wrap break-words border-l-2 pl-3 text-[13px] leading-relaxed text-foreground/75 ${active ? "border-primary" : "border-border"}`}>“{visibleText}”</blockquote>
+        : <p className="mt-3 text-xs italic text-muted-foreground">No excerpt was returned for this source.</p>}
       {longExcerpt && (
         <button type="button" aria-expanded={expanded} aria-controls={excerptId}
           onClick={(event) => { event.stopPropagation(); setExpanded(!expanded); }}
-          className="mt-2 rounded px-1 text-xs font-semibold text-blue-700 hover:underline">
+          className="mt-2 rounded px-1 text-xs font-semibold text-primary hover:underline">
           {expanded ? "Collapse" : "Expand"}
         </button>
       )}

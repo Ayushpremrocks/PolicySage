@@ -10,15 +10,18 @@ def object_store():
     from botocore.config import Config
 
     settings = get_settings()
-    if not all((settings.kb_s3_endpoint, settings.kb_s3_region, settings.kb_s3_bucket,
+    if not all((settings.kb_s3_region, settings.kb_s3_bucket,
                 settings.kb_s3_access_key_id.get_secret_value(),
                 settings.kb_s3_secret_access_key.get_secret_value())):
         raise RuntimeError("Configure the managed KB object storage settings.")
+    # Leave KB_S3_ENDPOINT empty for AWS S3: boto3 then uses the regional AWS endpoint and
+    # virtual-hosted addressing. S3-compatible services (R2, MinIO) need an endpoint and path style.
+    endpoint = settings.kb_s3_endpoint or None
     return boto3.client(
-        "s3", endpoint_url=settings.kb_s3_endpoint, region_name=settings.kb_s3_region,
+        "s3", endpoint_url=endpoint, region_name=settings.kb_s3_region,
         aws_access_key_id=settings.kb_s3_access_key_id.get_secret_value(),
         aws_secret_access_key=settings.kb_s3_secret_access_key.get_secret_value(),
-        config=Config(s3={"addressing_style": "path"}, signature_version="s3v4",
+        config=Config(s3={"addressing_style": "path" if endpoint else "virtual"}, signature_version="s3v4",
                       connect_timeout=10, read_timeout=60, retries={"max_attempts": 3}),
     )
 

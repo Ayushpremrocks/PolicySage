@@ -1,4 +1,4 @@
-"""Stable IDs for managed Qdrant chunk records."""
+"""Stable IDs for managed chunk records in the vector store."""
 
 
 def revision_record_ids(revision_id, count):

@@ -2,7 +2,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = Path(__file__).resolve().parents[2]
@@ -23,20 +23,21 @@ class Settings(BaseSettings):
     llm_output_usd_per_million: float | None = Field(default=None, ge=0)
     llm_cached_input_usd_per_million: float | None = Field(default=None, ge=0)
 
-    openai_api_key: SecretStr = Field(min_length=1)
+    google_api_key: SecretStr = Field(min_length=1)
     tavily_api_key: SecretStr = SecretStr("")
     brave_api_key: SecretStr = SecretStr("")
     web_search_provider: Literal["brave", "tavily"] = "tavily"
-    qdrant_api_key: SecretStr = SecretStr("")
     admin_api_key: SecretStr = SecretStr("")
 
-    openai_model: str = "gpt-6-luna"
-    llm_provider: Literal["openai"] = "openai"
+    llm_model: str = "gemini-flash-lite-latest"
+    llm_provider: Literal["gemini"] = "gemini"
+    # None keeps the model's default thinking; 0 disables it on models that allow that.
+    llm_thinking_budget: int | None = Field(default=None, ge=-1)
     web_search_enabled: bool = True
-    embedding_model: str = "text-embedding-3-small"
-    vector_db_provider: Literal["qdrant"] = "qdrant"
-    qdrant_url: str = ""
-    qdrant_collection: str = "insurance-kb"
+    embedding_model: str = "gemini-embedding-001"
+    embedding_dimensions: int = Field(default=1536, ge=128, le=3072)
+    # Passages, embeddings and the BM25 index live in the same Postgres as KB_DATABASE_URL.
+    vector_db_provider: Literal["pgvector"] = "pgvector"
 
     top_k: int = Field(default=10, ge=1, le=10)
     max_retries: int = Field(default=2, ge=0, le=2)
@@ -65,6 +66,9 @@ class Settings(BaseSettings):
     semantic_cache_path: Path = BASE_DIR / "data" / "semantic_cache.db"
     kb_managed: bool = True
     kb_database_url: SecretStr = SecretStr("")
+    # Written by `neon env pull` / `neon deploy`. Used when KB_DATABASE_URL is empty. The app
+    # needs the direct (unpooled) URL: session advisory locks don't survive PgBouncer pooling.
+    database_url_unpooled: SecretStr = SecretStr("")
     kb_s3_endpoint: str = ""
     kb_s3_region: str = ""
     kb_s3_bucket: str = ""
@@ -72,6 +76,17 @@ class Settings(BaseSettings):
     kb_s3_secret_access_key: SecretStr = SecretStr("")
     kb_admin_username: str = "admin"
     kb_admin_password: SecretStr = SecretStr("")
+
+    @field_validator("llm_thinking_budget", mode="before")
+    @classmethod
+    def blank_thinking_budget_is_unset(cls, value):
+        return None if isinstance(value, str) and not value.strip() else value
+
+    @model_validator(mode="after")
+    def use_neon_database_url(self):
+        if not self.kb_database_url.get_secret_value() and self.database_url_unpooled.get_secret_value():
+            self.kb_database_url = self.database_url_unpooled
+        return self
 
     model_config = SettingsConfigDict(
         env_file=BASE_DIR / ".env",

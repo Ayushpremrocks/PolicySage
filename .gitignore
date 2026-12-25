@@ -175,3 +175,5 @@ __marimo__/
 /PolicySage_Manual_Test_Questions.md
 /.codebase-memory/
 !/frontend/src/lib/
+.neon
+node_modules/

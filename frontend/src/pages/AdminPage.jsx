@@ -22,20 +22,20 @@ const TokenBar = ({ credentials, setCredentials }) => {
     },
   });
   if (credentials) return (
-    <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900" data-testid="admin-auth-status">
+    <div className="flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200" data-testid="admin-auth-status">
       <span className="flex items-center gap-2"><KeyRound size={15} /> Signed in as {credentials.username} for this session.</span>
       <button onClick={() => setCredentials(null)} data-testid="admin-signout-button" className="inline-flex items-center gap-1 text-xs font-semibold hover:underline"><LogOut size={13} /> Sign out</button>
     </div>
   );
   return (
-    <form onSubmit={(e) => { e.preventDefault(); if (username.trim() && password && !signIn.isPending) signIn.mutate({ username: username.trim(), password }); }} className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center">
-      <KeyRound size={16} className="hidden text-slate-500 sm:block" />
+    <form onSubmit={(e) => { e.preventDefault(); if (username.trim() && password && !signIn.isPending) signIn.mutate({ username: username.trim(), password }); }} className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4 sm:flex-row sm:items-center">
+      <KeyRound size={16} className="hidden text-muted-foreground sm:block" />
       <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Admin username" autoComplete="username" data-testid="admin-username-input"
-        className="h-10 flex-1 rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100" />
+        className="h-10 flex-1 rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary/60 focus:ring-4 focus:ring-primary/15" />
       <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Admin password" autoComplete="current-password" data-testid="admin-password-input"
-        className="h-10 flex-1 rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100" />
-      <button type="submit" disabled={signIn.isPending} data-testid="admin-token-submit" className="h-10 rounded-lg bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-slate-700 disabled:cursor-wait disabled:opacity-60">{signIn.isPending ? "Signing in..." : "Sign in"}</button>
-      {signIn.error && <p role="alert" className="text-sm text-red-800" data-testid="admin-login-error">{signIn.error.message}</p>}
+        className="h-10 flex-1 rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary/60 focus:ring-4 focus:ring-primary/15" />
+      <button type="submit" disabled={signIn.isPending} data-testid="admin-token-submit" className="h-10 rounded-lg bg-foreground px-4 text-sm font-semibold text-background hover:opacity-85 disabled:cursor-wait disabled:opacity-60">{signIn.isPending ? "Signing in..." : "Sign in"}</button>
+      {signIn.error && <p role="alert" className="text-sm text-red-700 dark:text-red-400" data-testid="admin-login-error">{signIn.error.message}</p>}
     </form>
   );
 };
@@ -91,28 +91,28 @@ export default function AdminPage() {
   const submitUpload = (fd) => (dialog.doc ? run(() => adminApi.revision(credentials, dialog.doc.id, fd), "Revision uploaded and queued") : run(() => adminApi.upload(credentials, fd), "Document uploaded and queued"));
 
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-slate-50">
+    <div className="flex min-h-[100dvh] flex-col bg-muted/60">
       <Header />
       <main className="mx-auto w-full max-w-6xl flex-1 space-y-5 px-4 py-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900">Document management</h1>
-            <p className="mt-1 text-sm text-slate-600">Authorized admins only. Only published revisions are searchable by the public assistant.</p>
+            <h1 className="font-serif text-4xl text-foreground">Documents</h1>
+            <p className="mt-1 text-sm text-muted-foreground">Authorized admins only. Only published revisions are searchable by the public assistant.</p>
           </div>
           <div className="flex flex-wrap gap-2">
           <button onClick={() => { docsQ.refetch(); jobsQ.refetch(); }} disabled={!live || docsQ.isFetching || jobsQ.isFetching}
-            data-testid="admin-refresh-button" className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">
+            data-testid="admin-refresh-button" className="inline-flex items-center gap-2 rounded-md border border-input px-4 py-2 text-sm font-medium text-foreground/80 transition-colors hover:bg-muted disabled:opacity-50">
             <RefreshCw size={15} /> Refresh status
           </button>
           <button onClick={() => setDialog({ open: true, doc: null })} disabled={!live} data-testid="upload-document-button"
-            className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-300">
+            className="inline-flex items-center gap-2 rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground">
             <Upload size={15} /> Upload PDF
           </button>
           </div>
         </div>
         <TokenBar credentials={live ? credentials : null} setCredentials={setCredentials} />
-        {error && <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800" data-testid="admin-error">{error.message}</p>}
-        {live && <p className="text-xs text-slate-500">Use Refresh status to check ingestion progress.</p>}
+        {error && <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200" data-testid="admin-error">{error.message}</p>}
+        {live && <p className="text-xs text-muted-foreground">Use Refresh status to check ingestion progress.</p>}
         <Tabs defaultValue="documents">
           <TabsList>
             <TabsTrigger value="documents" data-testid="admin-tab-documents">Documents ({docs.length})</TabsTrigger>
@@ -120,23 +120,23 @@ export default function AdminPage() {
           </TabsList>
           <TabsContent value="documents" className="mt-4 space-y-3">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-              <label className="flex-1 text-xs font-semibold text-slate-700">
+              <label className="flex-1 text-xs font-semibold text-foreground/80">
                 Search documents
                 <input type="search" value={search} onChange={(e) => setSearch(e.target.value)}
                   placeholder="Name, filename, insurer, category, type or ID"
                   data-testid="document-search"
-                  className="mt-1 block h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100" />
+                  className="mt-1 block h-10 w-full rounded-lg border border-input bg-card px-3 text-sm font-normal outline-none focus:border-primary/60 focus:ring-4 focus:ring-primary/15" />
               </label>
-              <label className="text-xs font-semibold text-slate-700">
+              <label className="text-xs font-semibold text-foreground/80">
                 Status
                 <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} data-testid="document-status-filter"
-                  className="mt-1 block h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal sm:w-44">
+                  className="mt-1 block h-10 w-full rounded-lg border border-input bg-card px-3 text-sm font-normal sm:w-44">
                   <option value="all">All statuses</option>
                   {statuses.map((status) => <option key={status} value={status}>{status.replace(/_/g, " ")}</option>)}
                 </select>
               </label>
             </div>
-            <p className="text-xs text-slate-500">Showing {filteredDocs.length} of {docs.length} documents · Most recently updated first</p>
+            <p className="text-xs text-muted-foreground">Showing {filteredDocs.length} of {docs.length} documents · Most recently updated first</p>
             <DocumentsTable docs={filteredDocs} disabled={!live || act.isPending} actions={actions} filtered={Boolean(query) || statusFilter !== "all"} />
           </TabsContent>
           <TabsContent value="jobs" className="mt-4"><JobsList jobs={jobs} disabled={!live || act.isPending} onRetry={(j) => run(() => adminApi.retry(credentials, j.id), "Job queued for retry")} /></TabsContent>

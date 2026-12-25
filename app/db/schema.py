@@ -1,4 +1,5 @@
 from app.db.connection import connect, lock_document
+from app.infrastructure.vector_store import ensure_schema
 
 
 SCHEMA = """
@@ -61,3 +62,4 @@ def initialize():
             if "version" not in names or "document_revision" in names or "is_active" in names:
                 raise RuntimeError("The existing documents table uses the old schema; reset it manually first.")
         conn.execute(SCHEMA)
+        ensure_schema(conn)

@@ -25,7 +25,7 @@ def tokenizer(model):
 
 
 def token_count(text):
-    return len(tokenizer(get_settings().openai_model).encode(text, disallowed_special=()))
+    return len(tokenizer(get_settings().llm_model).encode(text, disallowed_special=()))
 
 
 @contextmanager

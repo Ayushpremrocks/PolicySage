@@ -5,7 +5,7 @@ from hashlib import sha256
 from threading import RLock
 from time import monotonic
 
-from langchain_openai import OpenAIEmbeddings
+from langchain_google_genai import GoogleGenerativeAIEmbeddings
 
 from app.core.config import get_settings
 from app.core.observability import span
@@ -48,25 +48,32 @@ BATCH_SIZE = 64
 QUERY_EMBEDDING_CACHE = TTLCache()
 QUERY_EMBEDDING_TTL_SECONDS = 300
 QUERY_EMBEDDING_MAX_ENTRIES = 128
+# Gemini embedding models and the output sizes they support.
 EMBEDDING_DIMENSIONS = {
-    "text-embedding-3-small": 1536,
-    "text-embedding-3-large": 3072,
-    "text-embedding-ada-002": 1536,
+    "gemini-embedding-001": (768, 1536, 3072),
 }
 
 
 def get_embedding_dimension(model_name: str | None = None) -> int:
-    model_name = model_name or get_settings().embedding_model
+    settings = get_settings()
+    model_name = model_name or settings.embedding_model
     if model_name not in EMBEDDING_DIMENSIONS:
         raise ValueError(f"Unsupported embedding model: {model_name}")
-    return EMBEDDING_DIMENSIONS[model_name]
+    if settings.embedding_dimensions not in EMBEDDING_DIMENSIONS[model_name]:
+        raise ValueError(f"Unsupported embedding size {settings.embedding_dimensions} for {model_name}")
+    return settings.embedding_dimensions
 
 
-class CachedQueryEmbeddings(OpenAIEmbeddings):
+class CachedQueryEmbeddings(GoogleGenerativeAIEmbeddings):
+    # Queries use the RETRIEVAL_QUERY task type and documents RETRIEVAL_DOCUMENT by default.
+    def embed_documents(self, texts, **kwargs):
+        kwargs.setdefault("batch_size", BATCH_SIZE)
+        return super().embed_documents(list(texts), **kwargs)
+
     def embed_query(self, text, **kwargs):
         if kwargs:
             return super().embed_query(text, **kwargs)
-        key = sha256(f"{self.model}\0{self.dimensions}\0{text}".encode()).hexdigest()
+        key = sha256(f"{self.model}\0{self.output_dimensionality}\0{text}".encode()).hexdigest()
         cached = QUERY_EMBEDDING_CACHE.get(key)
         if cached is not None:
             with span("query_embedding") as trace:
@@ -84,14 +91,11 @@ class CachedQueryEmbeddings(OpenAIEmbeddings):
 
 
 @lru_cache(maxsize=1)
-def get_embedding_client() -> OpenAIEmbeddings:
+def get_embedding_client() -> GoogleGenerativeAIEmbeddings:
     # Reuse this client; creating it does not generate embeddings.
     settings = get_settings()
-    get_embedding_dimension(settings.embedding_model)
     return CachedQueryEmbeddings(
         model=settings.embedding_model,
-        api_key=settings.openai_api_key.get_secret_value(),
-        timeout=settings.request_timeout,
-        max_retries=settings.max_retries,
-        chunk_size=BATCH_SIZE,
+        google_api_key=settings.google_api_key.get_secret_value(),
+        output_dimensionality=get_embedding_dimension(settings.embedding_model),
     )

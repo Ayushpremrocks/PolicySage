@@ -10,7 +10,7 @@ from app.core.revisions import revision_record_ids
 from app.db import document_repository as repository
 from app.db.connection import connect
 from app.infrastructure.object_storage import object_store, upload_pdf
-from app.infrastructure.qdrant_store import point_id, records
+from app.infrastructure.vector_store import point_id, records
 from app.ingestion.catalogue import selected_pdfs
 from app.ingestion.wakeup import signal_worker
 from app.services.document_service import MAX_PDF_BYTES, register_document

@@ -34,31 +34,33 @@ function citationPlugin(ids) {
 }
 
 export const AnswerText = ({ text, ids, activeId, onCite, msgIndex }) => (
-  <div className="space-y-3 text-[15px] leading-relaxed text-slate-700" data-testid={`answer-text-${msgIndex}`}>
+  <div className="space-y-3 text-[15px] leading-relaxed text-foreground/85" data-testid={`answer-text-${msgIndex}`}>
     <ReactMarkdown remarkPlugins={[remarkGfm, [citationPlugin, ids]]} components={{
-      h1: ({ node, ...props }) => <h3 className="font-display text-base font-semibold text-slate-900" {...props} />,
-      h2: ({ node, ...props }) => <h3 className="font-display text-base font-semibold text-slate-900" {...props} />,
-      h3: ({ node, ...props }) => <h3 className="font-display text-base font-semibold text-slate-900" {...props} />,
+      h1: ({ node, ...props }) => <h3 className="font-display text-base font-semibold text-foreground" {...props} />,
+      h2: ({ node, ...props }) => <h3 className="font-display text-base font-semibold text-foreground" {...props} />,
+      h3: ({ node, ...props }) => <h3 className="font-display text-base font-semibold text-foreground" {...props} />,
       p: ({ node, ...props }) => <p className="my-3" {...props} />,
       ul: ({ node, ...props }) => <ul className="my-3 list-disc space-y-1.5 pl-5" {...props} />,
       ol: ({ node, ...props }) => <ol className="my-3 list-decimal space-y-1.5 pl-5" {...props} />,
       table: ({ node, ...props }) => (
-        <div className="my-3 max-w-full overflow-x-auto rounded-lg border border-slate-200">
+        <div className="scrollbar-thin my-3 max-w-full overflow-x-auto rounded-lg border border-border">
           <table className="w-full min-w-[32rem] border-collapse text-left text-sm" {...props} />
         </div>
       ),
-      th: ({ node, ...props }) => <th className="border-b border-slate-200 bg-slate-50 px-3 py-2 align-top font-semibold text-slate-900" {...props} />,
-      td: ({ node, ...props }) => <td className="border-b border-slate-100 px-3 py-2 align-top" {...props} />,
+      th: ({ node, ...props }) => <th className="border-b border-border bg-muted/70 px-3 py-2 align-top font-semibold text-foreground" {...props} />,
+      td: ({ node, ...props }) => <td className="border-b border-border/60 px-3 py-2 align-top" {...props} />,
+      strong: ({ node, ...props }) => <strong className="font-semibold text-foreground" {...props} />,
+      code: ({ node, ...props }) => <code className="rounded bg-muted px-1 py-0.5 font-mono text-[13px]" {...props} />,
       a: ({ node, href, children, ...props }) => {
         const id = href?.match(/^#citation-([A-Za-z]?\d+)$/)?.[1];
         if (!id || !ids.includes(id)) {
           const newTab = opensNewTab(href);
-          return <a href={href} {...props} target={newTab ? "_blank" : undefined} rel={newTab ? "noopener noreferrer" : undefined}>{children}</a>;
+          return <a href={href} {...props} className="font-medium text-primary underline-offset-2 hover:underline" target={newTab ? "_blank" : undefined} rel={newTab ? "noopener noreferrer" : undefined}>{children}</a>;
         }
         return (
           <button type="button" onClick={() => onCite(id)} data-testid={`citation-marker-${msgIndex}-${id}`}
             aria-label={`Show source ${id}`}
-            className={`mx-0.5 inline-flex h-5 min-w-[22px] -translate-y-px items-center justify-center rounded-md border px-1 font-mono text-[11px] font-semibold ${activeId === id ? "border-blue-600 bg-blue-600 text-white" : "border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100"}`}>
+            className={`mx-0.5 inline-flex h-5 min-w-[22px] -translate-y-px items-center justify-center rounded-md border px-1 font-mono text-[11px] font-medium ${activeId === id ? "border-primary bg-primary text-primary-foreground" : "border-border text-primary hover:border-primary/60"}`}>
             {id}
           </button>
         );

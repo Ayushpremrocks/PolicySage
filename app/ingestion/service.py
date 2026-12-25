@@ -8,7 +8,7 @@ from app.core.revisions import revision_record_ids
 from app.db import document_repository as repository
 from app.db.connection import lock_document
 from app.infrastructure.object_storage import download_pdf
-from app.infrastructure.qdrant_store import chunk_vector_metadata, wait_for_records
+from app.infrastructure.vector_store import chunk_vector_metadata, wait_for_records
 from app.ingestion.chunking import chunk_documents
 from app.ingestion.indexer import delete_records, write_chunks
 from app.ingestion.pdf_parser import parse_pdf
@@ -63,7 +63,7 @@ def index_revision(conn, revision):
         return
 
     write_chunks(chunks, record_ids=ids)
-    with span("qdrant_verify") as trace:
+    with span("vector_verify") as trace:
         wait_for_records(ids, expected=expected)
         trace["verified_chunks"] = len(ids)
     if repository.set_stage(conn, revision_id, "verifying"):

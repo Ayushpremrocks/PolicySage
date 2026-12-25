@@ -6,7 +6,7 @@ from app.core.budget import reserve_external_call
 from app.core.config import get_settings
 from app.core.observability import evidence_refs, exporting_trace, span, trace_content, trace_details, traced_operation
 from app.db.document_repository import current_revisions
-from app.infrastructure.qdrant_store import INDEX_LOCK, query_points
+from app.infrastructure.vector_store import INDEX_LOCK, query_points
 from app.infrastructure.embeddings import get_embedding_client
 
 _lock = INDEX_LOCK
@@ -93,7 +93,7 @@ def with_catalogue(doc, revisions):
 
 def candidates(question, eligible, *, lexical):
     method = "bm25" if lexical else "dense"
-    with span(f"qdrant_{method}", run_type="retriever", inputs={
+    with span(f"vector_{method}", run_type="retriever", inputs={
         "query": trace_content(question), "top_k": 20,
     }) as trace:
         query = {"text": question} if lexical else get_embedding_client().embed_query(question)

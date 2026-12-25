@@ -8,7 +8,7 @@ from functools import lru_cache
 from urllib.parse import unquote, urlparse
 
 from langchain_core.documents import Document
-from langchain_openai import ChatOpenAI
+from langchain_google_genai import ChatGoogleGenerativeAI
 from langgraph.graph import END, START, StateGraph
 
 from app.core.config import get_settings
@@ -55,15 +55,27 @@ from app.rag.prompts import (
 )
 
 
+THINKING_HEADROOM_TOKENS = 4096
+
+
 @lru_cache(maxsize=1)
 def get_llm_client():
     settings = get_settings()
-    return ChatOpenAI(
-        model=settings.openai_model,
-        api_key=settings.openai_api_key.get_secret_value(),
+    options = {}
+    if settings.llm_thinking_budget is not None:
+        options["thinking_budget"] = settings.llm_thinking_budget
+    # Gemini counts thinking tokens against max_output_tokens, so leave room for them
+    # unless thinking is disabled; otherwise answers and JSON can be cut off.
+    budget = settings.llm_thinking_budget
+    headroom = budget if budget is not None and budget >= 0 else THINKING_HEADROOM_TOKENS
+    return ChatGoogleGenerativeAI(
+        model=settings.llm_model,
+        google_api_key=settings.google_api_key.get_secret_value(),
         timeout=settings.request_timeout,
-        max_retries=0,
-        max_tokens=settings.max_answer_tokens,
+        # The free tier rate-limits often; retry briefly instead of failing the chat.
+        max_retries=2,
+        max_output_tokens=settings.max_answer_tokens + headroom,
+        **options,
     )
 
 
@@ -71,18 +83,20 @@ def add_trace(state: AgentState, message: str):
     return [*state["trace"], message]
 
 
-@traced_operation("openai_generate")
+@traced_operation("llm_generate")
 def invoke_text(messages, operation, *, final=False):
     reservation = reserve_call(messages, final=final)
-    trace_details(provider="openai", model=get_settings().openai_model, prompt_name=operation,
+    trace_details(provider="gemini", model=get_settings().llm_model, prompt_name=operation,
                   prompt_version=sha256(messages[0][1].encode()).hexdigest()[:12],
                   prompt=trace_content(messages), reserved_tokens=reservation,
                   max_output_tokens=get_settings().max_answer_tokens)
     response = get_llm_client().invoke(messages, timeout=remaining_timeout())
     settle_call(reservation, response)
     record_usage(response, operation)
-    trace_details(response=trace_content(response.content))
-    return response.content
+    # Gemini returns content as a list of blocks (text plus thought signatures); keep only the text.
+    text = str(response.text)
+    trace_details(response=trace_content(text))
+    return text
 
 
 def structured_messages(schema, messages):
@@ -92,11 +106,11 @@ def structured_messages(schema, messages):
                  json.dumps(schema.model_json_schema())), *messages[1:]]
 
 
-@traced_operation("openai_structured")
+@traced_operation("llm_structured")
 def invoke_structured(schema, messages, *, client=None):
     messages = structured_messages(schema, messages)
     reservation = reserve_call(messages, schema=schema, final=schema is GroundedAnswer)
-    trace_details(provider="openai", model=get_settings().openai_model, prompt_name=schema.__name__,
+    trace_details(provider="gemini", model=get_settings().llm_model, prompt_name=schema.__name__,
                   prompt_version=sha256(messages[0][1].encode()).hexdigest()[:12],
                   prompt=trace_content(messages), reserved_tokens=reservation,
                   max_output_tokens=get_settings().max_answer_tokens, response_format="json_schema")

@@ -40,8 +40,8 @@ def trace_content(value):
     from app.core.privacy import SEARCH_REDACTIONS
 
     if isinstance(value, str):
-        for name in ("openai_api_key", "qdrant_api_key", "tavily_api_key", "brave_api_key",
-                     "langsmith_api_key", "admin_api_key", "kb_admin_password", "kb_database_url",
+        for name in ("google_api_key", "tavily_api_key", "brave_api_key",
+                     "langsmith_api_key", "admin_api_key", "kb_admin_password", "kb_database_url", "database_url_unpooled",
                      "kb_s3_access_key_id", "kb_s3_secret_access_key"):
             secret = getattr(settings, name, None)
             if secret and (secret_value := secret.get_secret_value()):
@@ -257,7 +257,7 @@ def record_usage(response, operation):
     trace_details(usage_available=True, input_tokens=inputs, output_tokens=outputs, total_tokens=inputs + outputs,
                   estimated_cost_usd=cost)
     event("llm_usage", operation=operation, input_tokens=inputs, output_tokens=outputs,
-          model=settings.openai_model, cached_input_tokens=cached, estimated_cost_usd=cost)
+          model=settings.llm_model, cached_input_tokens=cached, estimated_cost_usd=cost)
 
 
 def observed_node(function):

@@ -1,10 +1,10 @@
 # PolicySage architecture
 
-See the [full system diagram](assets/policysage-architecture-hero.png) or its [editable Mermaid version](assets/policysage-architecture.mmd).
+See the [full system diagram](assets/policysage-architecture.mmd) (Mermaid; GitHub and most editors render it).
 
-PolicySage separates interactive question answering from PDF processing. FastAPI serves the React interface and chat and admin APIs. A separate worker processes registered revisions. PostgreSQL decides which revisions are eligible for retrieval, Qdrant searches their passages, and S3-compatible storage holds the original PDFs.
+PolicySage separates interactive question answering from PDF processing. FastAPI serves the React interface and chat and admin APIs. A separate worker processes registered revisions. PostgreSQL decides which revisions are eligible for retrieval and also stores and searches their passages with pgvector and BM25. S3 storage holds the original PDFs.
 
-The Docker container starts the same-origin React frontend and FastAPI alongside the ingestion worker as supervised processes. Both connect to the same PostgreSQL, Qdrant, and object storage. PostgreSQL also stores request quotas and audit records, and advisory locks coordinate concurrent requests. [Docker setup](setup.md#docker)
+The Docker container starts the same-origin React frontend and FastAPI alongside the ingestion worker as supervised processes. Both connect to the same PostgreSQL and object storage. PostgreSQL also stores request quotas and audit records, and advisory locks coordinate concurrent requests. [Docker setup](setup.md#docker)
 
 The live Modal deployment uses an ASGI web function and a separate scheduled ingestion function built from the same image. The ingestion function checks the queue every five minutes and drains available jobs under the PostgreSQL worker lock. The web function can scale down while ingestion continues. Modal can also interrupt a running function, so interrupted jobs rely on the worker's recovery path. [Modal setup](setup.md#deploy-on-modal)
 
@@ -13,8 +13,8 @@ flowchart LR
     Browser["React: chat, sources, admin"] --> API["FastAPI"]
     API --> Graph["LangGraph"]
     Graph --> PG[("PostgreSQL: eligible revisions")]
-    Graph --> Q[("Qdrant: passage search")]
-    Graph --> LLM["OpenAI: models and embeddings"]
+    Graph --> Q[("Postgres: pgvector + BM25 passage search")]
+    Graph --> LLM["Gemini: models and embeddings"]
     Graph -. "conditional research" .-> Web["Tavily or Brave"]
     API --> Reg["PDF registration"]
     Seed["Local PDF bootstrap"] --> Reg
@@ -33,7 +33,7 @@ flowchart LR
 | [RAG](../app/rag/) | Route questions, retrieve and grade evidence, research the web when permitted, and generate responses. |
 | [Ingestion](../app/ingestion/) | Discover local PDFs, process queued revisions and verify, publish or clean up indexed records. |
 | [Database](../app/db/) | Define the registry schema and manage revision state, job claims and publication queries. |
-| [Infrastructure](../app/infrastructure/) | Access object storage, Qdrant and embedding services. |
+| [Infrastructure](../app/infrastructure/) | Access object storage, the pgvector passage store and embedding services. |
 | [Services](../app/services/) and [core](../app/core/) | Register and withdraw documents, enforce limits, record audit events, and centralize settings, budgets and tracing. |
 
 ## Question answering
@@ -63,7 +63,7 @@ Routing resolves the question in context and decides whether policy research is 
 
 ### Retrieval and publication eligibility
 
-The app loads a PostgreSQL revision snapshot lazily for each chat. Only active revisions without a withdrawal or pending review enter that snapshot. Each Qdrant query filters by those revision IDs and the configured embedding model. The dense branch uses query embeddings. The lexical branch queries the scored `text` index for BM25 ranking. Reciprocal rank fusion combines candidates, then a MiniLM cross-encoder reranks passages against the question. Semantic matching helps with paraphrases, while lexical scoring helps with distinctive policy terms and identifiers. Neither guarantees an exact identifier match or a relevant result. [Retrieval](../app/rag/retrieval.py) · [Qdrant queries](../app/infrastructure/qdrant_store.py)
+The app loads a PostgreSQL revision snapshot lazily for each chat. Only active revisions without a withdrawal or pending review enter that snapshot. Each passage query filters by those revision IDs and the configured embedding model. The dense branch ranks by pgvector cosine distance to the query embedding. The lexical branch uses the `lakebase_bm25` index for BM25 ranking. Reciprocal rank fusion combines candidates, then a MiniLM cross-encoder reranks passages against the question. Semantic matching helps with paraphrases, while lexical scoring helps with distinctive policy terms and identifiers. Neither guarantees an exact identifier match or a relevant result. [Retrieval](../app/rag/retrieval.py) · [Passage queries](../app/infrastructure/vector_store.py)
 
 ### Citations and cache reuse
 
@@ -76,16 +76,16 @@ Qualifying answers with citations can be reused from an in-memory cache. Reuse c
 ## Document ingestion and lifecycle
 
 1. Admin uploads and local bootstrap share registration logic. Registration records a pending upload in PostgreSQL, writes the original to object storage, then marks the revision staged or queued. Failed uploads require registration to be retried.
-2. The worker claims queued work, verifies the stored PDF checksum, and uses Docling for PDF conversion. It accepts up to 400 pages and requires a complete conversion with readable text. Pages with no extracted text are skipped while the remaining pages keep their original numbers for citations. The worker chunks and embeds the text, then writes Qdrant records. Stable IDs and matching payload checks let retries reuse completed work.
+2. The worker claims queued work, verifies the stored PDF checksum, and uses Docling for PDF conversion. It accepts up to 400 pages and requires a complete conversion with readable text. Pages with no extracted text are skipped while the remaining pages keep their original numbers for citations. The worker chunks and embeds the text, then writes passage rows to the `kb_chunks` table. Stable IDs and matching payload checks let retries reuse completed work.
 3. The worker verifies the expected records before publication. A review-required revision waits for approval. Once publishable, the worker checks the vectors and retires the old active revision and activates the replacement in one PostgreSQL transaction.
 4. Withdrawal makes the document ineligible for new retrieval snapshots and disables new stored-PDF links. Old vectors remain during a six-minute cleanup grace period for in-flight requests. The worker later removes them. Original PDFs and revision history are retained.
 
-The prior active revision remains available while a replacement is indexed. A worker interruption can leave unpublished vectors in Qdrant, but the registry gate excludes them from fresh searches. The worker recovers interrupted jobs and can verify records again before publishing. The Qdrant `is_active` payload field is retained and ingestion initializes it to false. PostgreSQL drives eligibility. [Registration](../app/services/document_service.py) · [Indexing and publication](../app/ingestion/service.py) · [Worker](../app/ingestion/worker.py) · [Registry](../app/db/document_repository.py)
+The prior active revision remains available while a replacement is indexed. A worker interruption can leave unpublished passage rows in `kb_chunks`, but the registry gate excludes them from fresh searches. The worker recovers interrupted jobs and can verify records again before publishing. The `is_active` payload field is retained and ingestion initializes it to false. PostgreSQL drives eligibility. [Registration](../app/services/document_service.py) · [Indexing and publication](../app/ingestion/service.py) · [Worker](../app/ingestion/worker.py) · [Registry](../app/db/document_repository.py)
 
 | Store | Identity and contents |
 | --- | --- |
 | PostgreSQL | One `documents` row per revision. `document_id` identifies the logical policy, `id` identifies the revision, and `version` orders revisions of a document. Status, review and withdrawal fields control eligibility. |
-| Qdrant | Passage text, dense vectors and chunk metadata, including revision, embedding model, page range and text offsets. Record IDs use the revision ID and a zero-padded chunk index. Qdrant point IDs are UUIDs derived from those record IDs. |
+| `kb_chunks` (PostgreSQL) | Passage text and chunk metadata as a JSON payload, the dense vector, and a generated `tsvector` for BM25, including revision, embedding model, page range and text offsets. Record IDs use the revision ID and a zero-padded chunk index; row IDs are UUIDs derived from those record IDs. |
 | Object storage | The registry stores the original object's key and SHA-256. New keys follow `<category>/<insurer>/<filename_stem>__d<document_id>_v<version>.pdf` using sanitized path components. |
 
 ## Safeguards and trade-offs

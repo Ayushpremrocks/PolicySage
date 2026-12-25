@@ -65,7 +65,7 @@ class ManagedRetrievalTests(unittest.TestCase):
         for doc in result:
             self.assert_catalogue_metadata(doc, page=3 if doc.page_content == dense.page_content else 8)
 
-    def test_empty_registry_skips_qdrant(self):
+    def test_empty_registry_skips_vector_search(self):
         with patch.object(retrieval, "current_revisions", return_value={}), \
              patch.object(retrieval, "query_points") as query:
             self.assertEqual(retrieval.search_kb("coverage"), [])

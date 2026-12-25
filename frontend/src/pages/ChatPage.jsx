@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { FileText } from "lucide-react";
+import { motion } from "framer-motion";
+import { ArrowRight } from "lucide-react";
 import { Header } from "../components/ps/Header";
 import { Composer } from "../components/ps/Composer";
 import { AssistantMessage } from "../components/ps/AssistantMessage";
@@ -13,27 +14,40 @@ import { useIsDesktop } from "../hooks/use-desktop";
 let nextId = 1;
 
 const Welcome = ({ onSend, busy }) => (
-  <div className="mx-auto w-full max-w-2xl px-4 pt-10 sm:pt-16" data-testid="welcome-panel">
-    <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Understand insurance policies with evidence</h1>
-    <p className="mt-2 text-[15px] text-slate-600">Ask a question and explore answers supported by policy documents.</p>
-    <div className="mt-6"><Composer onSend={onSend} busy={busy} large /></div>
-    <p className="mt-6 text-xs font-semibold uppercase tracking-wide text-slate-500">Suggested questions</p>
-    <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-      {exampleQuestions.map((q, i) => (
-        <button key={q} onClick={() => onSend(q)} data-testid={`example-question-chip-${i}`}
-          className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-left text-sm text-slate-700 transition-colors hover:border-blue-400 hover:text-slate-900">
-          {q}
-        </button>
-      ))}
+  <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4 }}
+    className="mx-auto w-full max-w-2xl px-5 pb-10 pt-12 sm:pt-20" data-testid="welcome-panel">
+    <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">Indian insurance · policy Q&amp;A</p>
+    <h1 className="font-serif mt-4 text-[2.6rem] leading-[1.05] text-foreground sm:text-[3.4rem]">
+      Ask your policy.<br /><em className="text-muted-foreground">Check the source.</em>
+    </h1>
+    <p className="mt-5 max-w-lg text-[15px] leading-relaxed text-muted-foreground">
+      PolicySage searches published policy documents, weighs the evidence, and cites the exact passage behind every answer. If the documents don't say, it tells you.
+    </p>
+    <div className="mt-8"><Composer onSend={onSend} busy={busy} large /></div>
+    <div className="mt-10">
+      <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">Try</p>
+      <ul className="mt-3 border-t border-border">
+        {exampleQuestions.map((q, i) => (
+          <li key={q} className="border-b border-border">
+            <button onClick={() => onSend(q)} disabled={busy} data-testid={`example-question-chip-${i}`}
+              className="group flex w-full items-center gap-4 py-3 text-left text-sm text-foreground/80 transition-colors hover:text-foreground disabled:pointer-events-none disabled:opacity-50">
+              <span className="font-mono text-[11px] text-muted-foreground">{String(i + 1).padStart(2, "0")}</span>
+              <span className="flex-1">{q}</span>
+              <ArrowRight size={14} className="-translate-x-1 text-muted-foreground opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-100" aria-hidden="true" />
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
-  </div>
+  </motion.div>
 );
 
 const EmptySources = () => (
-  <div className="flex h-full flex-col items-start justify-center p-8 text-slate-500" data-testid="sources-empty">
-    <FileText size={22} className="text-slate-400" />
-    <p className="mt-3 text-sm font-semibold text-slate-700">Sources appear here</p>
-    <p className="mt-1 max-w-xs text-sm">After an answer arrives, you can check each cited passage, its page and the source PDF.</p>
+  <div className="flex h-full flex-col justify-end p-6" data-testid="sources-empty">
+    <p className="font-serif text-2xl text-foreground">Sources</p>
+    <p className="mt-2 max-w-xs text-sm leading-relaxed text-muted-foreground">
+      Cited passages show up here with their page number and a link to the original PDF. Click a marker like <span className="rounded border border-border px-1 font-mono text-[11px] text-primary">K1</span> in an answer to jump to it.
+    </p>
   </div>
 );
 
@@ -91,15 +105,15 @@ export default function ChatPage() {
   const answerNumber = messages.filter((m) => m.role === "assistant").findIndex((m) => m.id === active.msgId) + 1;
 
   return (
-    <div className="min-h-[100dvh] bg-slate-50">
+    <div className="min-h-[100dvh] bg-background">
       <Header />
       <div className="mx-auto grid h-[calc(100dvh-3.5rem)] w-full max-w-7xl gap-4 p-0 sm:p-4 lg:grid-cols-12">
-        <section className="flex min-h-0 flex-col overflow-hidden bg-white sm:rounded-2xl sm:border sm:border-slate-200 lg:col-span-7" data-testid="chat-panel">
-          <div ref={endRef} className="min-h-0 flex-1 overflow-y-auto" data-testid="chat-messages-container">
+        <section className="flex min-h-0 flex-col overflow-hidden bg-card sm:rounded-xl sm:border sm:border-border lg:col-span-7" data-testid="chat-panel">
+          <div ref={endRef} className="scrollbar-thin min-h-0 flex-1 overflow-y-auto" data-testid="chat-messages-container">
             {messages.length === 0 ? <Welcome onSend={send} busy={busy} /> : (
               <div className="mx-auto max-w-2xl space-y-6 px-4 py-6">
                 {messages.map((m, i) => m.role === "user" ? (
-                  <div key={m.id} data-testid={`user-message-${i}`} className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-slate-900 px-4 py-2.5 text-[15px] text-white">{m.text}</div>
+                  <div key={m.id} data-testid={`user-message-${i}`} className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-muted px-4 py-2.5 text-[15px] text-foreground">{m.text}</div>
                 ) : (
                   <AssistantMessage key={m.id} msg={m} index={i} isDesktop={isDesktop}
                     activeCitation={active.msgId === m.id ? active.citeId : null}
@@ -110,17 +124,17 @@ export default function ChatPage() {
             )}
           </div>
           {messages.length > 0 && (
-            <div className="border-t border-slate-200 bg-slate-50/80 p-3 sm:p-4">
+            <div className="border-t border-border p-3 sm:p-4">
               <div className="mx-auto max-w-2xl"><Composer onSend={send} busy={busy} /></div>
             </div>
           )}
         </section>
-        <aside className="hidden min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-slate-100/70 lg:col-span-5 lg:flex" data-testid="sources-side-panel">
-          <div className="flex items-center justify-between border-b border-slate-200 bg-white px-5 py-3.5">
-            <h2 className="font-display text-sm font-semibold text-slate-900">Sources</h2>
-            {citations.length > 0 && <span className="text-xs text-slate-500" data-testid="sources-panel-caption">{citations.length} cited in answer {answerNumber}</span>}
+        <aside className="hidden min-h-0 flex-col overflow-hidden rounded-xl border border-border lg:col-span-5 lg:flex" data-testid="sources-side-panel">
+          <div className="flex items-center justify-between border-b border-border px-5 py-3">
+            <h2 className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">Sources</h2>
+            {citations.length > 0 && <span className="text-xs text-muted-foreground" data-testid="sources-panel-caption">{citations.length} cited in answer {answerNumber}</span>}
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto p-4">
+          <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto p-4">
             {citations.length ? <SourcesList citations={citations} activeId={active.citeId} scope="panel" onSelect={(cid) => setActive((a) => ({ ...a, citeId: cid }))} /> : <EmptySources />}
           </div>
         </aside>

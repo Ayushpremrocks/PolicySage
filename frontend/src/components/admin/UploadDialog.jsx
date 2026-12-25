@@ -28,7 +28,7 @@ export const UploadDialog = ({ open, onOpenChange, doc, onSubmit, busy }) => {
           <div className={field}>
             <Label htmlFor="file">PDF file</Label>
             <Input id="file" name="file" type="file" accept="application/pdf" required data-testid="upload-file-input" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-            {file && <p className="text-xs text-slate-500">{file.name} · {(file.size / 1024 / 1024).toFixed(1)} MB</p>}
+            {file && <p className="text-xs text-muted-foreground">{file.name} · {(file.size / 1024 / 1024).toFixed(1)} MB</p>}
           </div>
           {!isRevision && (
             <>
@@ -44,11 +44,11 @@ export const UploadDialog = ({ open, onOpenChange, doc, onSubmit, busy }) => {
               <div className={field}><Label htmlFor="product_name">Product name</Label><Input id="product_name" name="product_name" data-testid="upload-product-input" /></div>
             </>
           )}
-          <div className={field}><Label htmlFor="source_url">Public source URL (optional)</Label><Input id="source_url" name="source_url" type="url" placeholder="https://…" data-testid="upload-source-url-input" />{isRevision && <p className="text-xs text-slate-500">Enter the URL for this revision. Leave empty if unavailable.</p>}</div>
-          <div className="flex items-center gap-2"><input id="review_required" name="review_required" type="checkbox" value="true" className="h-4 w-4 rounded border-slate-300" data-testid="upload-review-checkbox" /><Label htmlFor="review_required">Require review before publication</Label></div>
+          <div className={field}><Label htmlFor="source_url">Public source URL (optional)</Label><Input id="source_url" name="source_url" type="url" placeholder="https://…" data-testid="upload-source-url-input" />{isRevision && <p className="text-xs text-muted-foreground">Enter the URL for this revision. Leave empty if unavailable.</p>}</div>
+          <div className="flex items-center gap-2"><input id="review_required" name="review_required" type="checkbox" value="true" className="h-4 w-4 rounded border-input" data-testid="upload-review-checkbox" /><Label htmlFor="review_required">Require review before publication</Label></div>
           <DialogFooter>
-            <button type="button" onClick={() => onOpenChange(false)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium">Cancel</button>
-            <button type="submit" disabled={busy} data-testid="upload-submit-button" className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:bg-slate-300">
+            <button type="button" onClick={() => onOpenChange(false)} className="rounded-lg border border-input px-4 py-2 text-sm font-medium">Cancel</button>
+            <button type="submit" disabled={busy} data-testid="upload-submit-button" className="inline-flex items-center gap-2 rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background transition-opacity hover:opacity-85 disabled:bg-muted disabled:text-muted-foreground">
               {busy && <Loader2 size={15} className="animate-spin" />} {isRevision ? "Upload revision" : "Upload and queue"}
             </button>
           </DialogFooter>

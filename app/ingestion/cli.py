@@ -28,7 +28,7 @@ def main(argv=None):
         parser.print_help()
         return
     if args.command == "index-staged" and not args.source:
-        parser.error("index-staged requires at least one --source confirmed missing from Qdrant.")
+        parser.error("index-staged requires at least one --source confirmed missing from the vector store.")
     if args.source and args.command not in ("index-staged", "bootstrap"):
         parser.error("--source is only valid with bootstrap or index-staged.")
     if args.watch and args.command not in ("worker", "index-staged"):
